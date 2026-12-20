@@ -24,6 +24,8 @@ Antes de añadir una fuente nueva hay que revisar sus condiciones y apuntarla aq
 |---|---|---|---|
 | GamerPower (API pública) | Lectura de la lista de giveaways, 1 consulta por hora | Según su documentación, es gratuita y exige **atribución** a GamerPower.com (se incluye en avisos, datos y README). Límite recomendado: 4 peticiones/s; usamos ~1/hora | Activa |
 | Epic Games Store (endpoint público de promociones) | Lectura de juegos gratis de la semana, sin cuenta | No es una API documentada oficialmente: puede cambiar o limitarse. La reclamación es manual | Activa |
+| Telegram (tu propio bot) | Enviar avisos y leer comandos `/pausa`, `/reanudar`, `/estado` | Solo se aceptan comandos del chat configurado en `TELEGRAM_CHAT_ID`; el token vive en GitHub Secrets y nunca se imprime en logs | Activa |
+| Panel web (GitHub Pages) | Solo lectura de `data/opportunities.json`; el seguimiento se guarda en tu navegador | No usa claves ni inicia sesión en nada. Los textos externos se muestran como texto y solo se abren enlaces https | Activa |
 | Reddit (RSS) | — | Reddit retiró el soporte de RSS el 13/11/2026 | **Eliminada** |
 | Feeds RSS genéricos | Lectura | Solo dominios listados en `approved_rss_domains`, tras revisar sus condiciones | Vacía |
 | Steam (tienda) | No hay recolector propio | Pendiente de revisar si existe una vía documentada y permitida | Pendiente |

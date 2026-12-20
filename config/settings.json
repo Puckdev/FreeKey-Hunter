@@ -1,7 +1,7 @@
 {
   "target_region": "EU",
   "minimum_score": 55,
-  "ignore_kinds": ["demo", "free_to_play"],
+  "ignore_kinds": ["demo", "free_to_play", "dlc"],
   "sources": { "gamerpower": true, "epic": true },
   "gamerpower_params": {},
   "epic_country": "ES",

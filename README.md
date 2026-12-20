@@ -23,6 +23,19 @@ Radar personal para encontrar giveaways, promociones y oportunidades legítimas 
 
 El workflow también se ejecuta automáticamente una vez por hora (minuto 17). GitHub Actions puede retrasar ejecuciones programadas, por lo que no es una garantía de tiempo real.
 
+## Panel web (recomendado)
+Carpeta `docs/`: un panel que se abre en el móvil o el PC, con cuenta atrás de cada oferta, filtros, seguimiento de lo que reclamas, modo oscuro y funcionamiento sin conexión (guarda una copia de los últimos datos).
+1. En GitHub: **Settings → Pages → Build and deployment → Deploy from a branch → `main` y carpeta `/docs` → Save**.
+2. Tu panel quedará en `https://TU-USUARIO.github.io/FreeKey-Hunter/`.
+3. Requiere repositorio público (GitHub Pages gratuito no sirve repos privados).
+El panel solo lee `data/opportunities.json`; no pide ninguna clave ni inicia sesión en nada.
+
+## Pausar y reanudar
+- **Telegram:** `/pausa`, `/reanudar`, `/estado`. Solo obedece a tu chat. Se aplica en la siguiente revisión (máx. 1 hora).
+- **GitHub, al momento:** Actions → FreeKey Hunter Radar → `⋯` → *Disable workflow* / *Enable workflow*.
+- **Buscar ahora:** *Run workflow*. Funciona aunque esté en pausa.
+- En pausa por Telegram, el radar anota la fecha cada día para que GitHub no desactive las tareas por inactividad.
+
 ## Notificaciones Telegram (opcional)
 1. Crea un bot con `@BotFather` en Telegram y copia el token.
 2. Envía un mensaje al bot y obtén tu `chat_id` mediante el método oficial `getUpdates` de Telegram.
@@ -64,6 +77,8 @@ El radar **no asume** que una key sea global ni que una promoción admita Cuba. 
 ├── hunter.py
 ├── main.py
 ├── requirements.txt
+├── docs/index.html
+├── docs/sw.js
 ├── COMPLIANCE.md
 ├── SOURCES.md
 └── README.md
@@ -77,6 +92,11 @@ El radar **no asume** que una key sea global ni que una promoción admita Cuba. 
 
 ## Licencia
 Uso personal. Respeta los términos de cada plataforma y las condiciones de cada promoción.
+
+## Cambios en v0.5
+- Panel web en `docs/` (móvil y PC, claro/oscuro, sin conexión, seguimiento de reclamaciones en el navegador).
+- Pausa/reanudación por Telegram (`/pausa`, `/reanudar`, `/estado`) y búsqueda manual que ignora la pausa.
+- El estado (pausa, offset de Telegram) se guarda en `data/opportunities.json`.
 
 ## Cambios en v0.4
 - Estado de las oportunidades: solo pasan a inactivas si todas sus fuentes se consultaron bien y ya no las listan, o si caducan por fecha. Una fuente caída o una ventana RSS ya no las desactiva.

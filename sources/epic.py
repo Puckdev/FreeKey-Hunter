@@ -1,3 +1,4 @@
+import logging
 import requests
 
 API = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions"
@@ -10,6 +11,8 @@ def fetch_epic(country="ES", locale="es-ES"):
     response.raise_for_status()
     elements = (((response.json().get("data") or {}).get("Catalog") or {}).get("searchStore") or {}).get("elements") or []
     out = []
+    with_offers = sum(1 for e in elements if ((e.get('promotions') or {}).get('promotionalOffers')))
+    logging.info('Epic diagnóstico: %d elementos, %d con oferta activa (país %s)', len(elements), with_offers, country)
     for e in elements:
         offers = ((e.get("promotions") or {}).get("promotionalOffers")) or []
         price = (e.get("price") or {}).get("totalPrice") or {}

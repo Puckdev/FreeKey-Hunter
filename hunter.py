@@ -7,7 +7,7 @@ STALE_DAYS = 14  # fuentes "por ventana" (RSS): sin verse en 14 días => inactiv
 
 FAMILIES = (("steam", "steam"), ("epic", "epic"), ("gog", "gog"), ("itch", "itch"), ("ubisoft", "ubisoft"),
             ("xbox", "xbox"), ("playstation", "playstation"), ("ps4", "playstation"), ("ps5", "playstation"),
-            ("switch", "switch"), ("android", "mobile"), ("ios", "mobile"))
+            ("switch", "switch"), ("android", "mobile"), ("ios", "mobile"), ("mobile", "mobile"))
 
 KIND_BONUS = {"free_to_keep": 10, "key": 10, "giveaway_entry": -5, "beta_access": -10,
               "dlc": -10, "free_to_play": -25, "demo": -30}
@@ -124,7 +124,7 @@ def score_opportunity(item):
     text = (item.get("title", "") + " " + item.get("description", "")).lower()
     if "steam" in platforms: score += 35
     elif any(k in platforms for k in ("epic", "gog", "itch", "ubisoft", "ea ", "origin", "battle")): score += 25
-    elif any(k in platforms for k in ("android", "ios")): score -= 15
+    elif any(k in platforms for k in ("android", "ios", "mobile")): score -= 15
     elif not platforms: score += 5
     if any(k in text for k in ["game", "juego", "steam"]): score += 10
     score += KIND_BONUS.get(item.get("kind"), 0)

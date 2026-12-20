@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>FreeKey Hunter</title>
+<style>
+:root{
+  --bg:#EDF1F5; --surface:#FFFFFF; --ink:#0E1A2B; --muted:#55657A; --line:#D0D9E2;
+  --accent:#2447F5; --accent-ink:#FFFFFF;
+  --soon:#C93A12; --soon-bg:#FDE9E2; --later:#0E1A2B; --later-bg:#E3EAF4; --none-bg:#EEF1F4;
+  --ok:#17794D; --ok-bg:#E0F3E9; --warn-bg:#FFF1C2; --warn-ink:#5E4700;
+  --display:"Bahnschrift","DIN Alternate","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --body:system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0A111D; --surface:#121C2C; --ink:#E6ECF5; --muted:#98A8BC; --line:#25344A;
+    --accent:#8197FF; --accent-ink:#0A111D;
+    --soon:#FF9170; --soon-bg:#3B2018; --later:#E6ECF5; --later-bg:#1B2A41; --none-bg:#18222F;
+    --ok:#62D6A0; --ok-bg:#12302A; --warn-bg:#3A3110; --warn-ink:#F0D77A;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto;padding:0 1rem}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0}
+.brand{display:flex;align-items:center;gap:.6rem}
+.brand svg{width:28px;height:28px;color:var(--accent)}
+.brand h1{font-family:var(--display);font-size:1.35rem;font-weight:700;margin:0;letter-spacing:.01em}
+.pill{display:inline-flex;align-items:center;gap:.4rem;border-radius:99px;padding:.25rem .75rem;font-size:.85rem;font-weight:600;background:var(--ok-bg);color:var(--ok)}
+.pill::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+.pill.paused{background:var(--warn-bg);color:var(--warn-ink)}
+.pill.none{background:var(--none-bg);color:var(--muted)}
+.hero{padding:1.25rem 0 1rem}
+.hero h2{font-family:var(--display);font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.1;margin:0 0 .4rem;font-weight:700}
+.hero p{margin:0;color:var(--muted);max-width:60ch}
+.banner{border-radius:6px;padding:.7rem .9rem;margin:.5rem 0;font-size:.95rem;background:var(--warn-bg);color:var(--warn-ink)}
+.banner.info{background:var(--later-bg);color:var(--ink)}
+.tabs{display:flex;gap:.25rem;overflow-x:auto;border-bottom:1px solid var(--line);margin:1rem 0 1.25rem}
+.tabs button{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:.7rem .9rem;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.count{font-weight:500;color:var(--muted);margin-left:.25rem}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.filters input[type=search],.filters select,.select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:.5rem .6rem;min-height:2.5rem}
+.filters input[type=search]{flex:1 1 12rem}
+.filters label.chk{display:flex;align-items:center;gap:.4rem;font-size:.95rem;color:var(--muted)}
+.list{display:grid;gap:.75rem}
+.row{display:grid;grid-template-columns:5.6rem 1fr;gap:.9rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem}
+.clock{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:4px;padding:.5rem .25rem;background:var(--later-bg);color:var(--later)}
+.clock b{font-family:var(--display);font-size:1.9rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.clock span{font-size:.72rem;line-height:1.2;margin-top:.25rem}
+.clock.soon{background:var(--soon-bg);color:var(--soon)}
+.clock.none b,.clock.gone b{font-size:1.1rem}
+.clock.none,.clock.gone{background:var(--none-bg);color:var(--muted)}
+.body h3{margin:0 0 .35rem;font-size:1.05rem;line-height:1.3;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .3rem}
+.tag{font-size:.8rem;border:1px solid var(--line);border-radius:3px;padding:.05rem .45rem;color:var(--muted)}
+.tag.kind{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tag.new{background:var(--ok-bg);color:var(--ok);border-color:transparent;font-weight:600}
+.small{font-size:.88rem;color:var(--muted);margin:0}
+.actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.5rem;padding:.45rem 1rem;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.disabled{opacity:.5;pointer-events:none}
+details{grid-column:1/-1;border-top:1px solid var(--line);padding-top:.5rem}
+summary{cursor:pointer;font-weight:600;font-size:.92rem}
+details p{margin:.5rem 0 0;font-size:.92rem;overflow-wrap:anywhere}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:8px;padding:1.5rem;text-align:center}
+.empty h3{margin:0 0 .4rem;font-family:var(--display);font-size:1.3rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem;margin-bottom:.9rem}
+.panel h3{margin:0 0 .4rem;font-family:var(--display);font-size:1.2rem}
+.panel p{margin:.3rem 0}
+.panel code{background:var(--none-bg);padding:.1rem .35rem;border-radius:3px;font-size:.92em}
+ol.steps{padding-left:1.2rem;margin:.5rem 0}
+ol.steps li{margin:.4rem 0}
+dl{margin:.4rem 0}
+dt{font-weight:700;margin-top:.6rem}
+dd{margin:0;color:var(--muted)}
+.group{font-family:var(--display);font-size:1.15rem;margin:1.4rem 0 .6rem}
+footer{padding:2rem 0 3rem;color:var(--muted);font-size:.88rem}
+.visually-hidden{position:absolute;left:-9999px}
+@media (min-width:640px){
+  .row{grid-template-columns:6rem 1fr auto}
+  .actions{grid-column:auto;flex-direction:column;align-items:stretch;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="4.5"/><path d="M12.5 12H22M18 12v4M21 12v3"/></svg>
+      <h1>FreeKey Hunter</h1>
+    </div>
+    <span id="status" class="pill none">Sin datos</span>
+  </header>
+  <main>
+    <section class="hero" id="hero" aria-live="polite"></section>
+    <div id="banners"></div>
+    <nav class="tabs" role="tablist" aria-label="Secciones" id="tabs"></nav>
+    <section id="view"></section>
+  </main>
+  <footer>
+    Datos de giveaways: <a href="https://www.gamerpower.com" target="_blank" rel="noopener">GamerPower.com</a> y la tienda de Epic Games.
+    Este panel solo informa: tú reclamas cada promoción a mano, tras leer sus condiciones.
+  </footer>
+</div>
+<noscript><p style="padding:1rem">Este panel necesita JavaScript activado.</p></noscript>
+<script>
+"use strict";
+const MIN_SCORE = 55;
+const IGNORED_KINDS = new Set(["dlc","demo","free_to_play"]);
+const KIND = {free_to_keep:"Gratis para quedártelo", key:"Clave gratuita", giveaway_entry:"Sorteo, hay que participar",
+  beta_access:"Beta o acceso anticipado", dlc:"DLC o contenido extra", free_to_play:"Free to play", demo:"Demo"};
+const REGION = {likely:"Disponible para el país configurado en Epic, según su API.", global_claimed:"Dicen que es global. Compruébalo antes de reclamar.",
+  check_restrictions:"Menciona restricciones de región o país. Léelas antes de reclamar.", confirmed:"Región confirmada.", unknown:"Región sin verificar."};
+const TRACK = {new:"Nueva", plan:"Voy a reclamar", done:"Reclamada", skip:"Descartada"};
+const LS = {cache:"fkh.cache", track:"fkh.track", repo:"fkh.repo"};
+
+const S = {data:null, items:[], offline:false, from:"", tab:"ready", q:"", kind:"", plat:"", sort:"urgent", expired:false, track:{}};
+
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v==null || v===false) continue;
+    if (k==="class") el.className=v; else if (k==="text") el.textContent=v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v===true?"":v);
+  }
+  for (const k of kids.flat()){ if (k==null||k===false) continue; el.append(k.nodeType?k:document.createTextNode(String(k))); }
+  return el;
+}
+function safeUrl(u){ try{ const x=new URL(u); return x.protocol==="https:"?x.href:null; }catch{ return null; } }
+function lsGet(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch{ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch{ return false; } }
+function repo(){
+  const saved = lsGet(LS.repo,null); if (saved) return saved;
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i), p = location.pathname.split("/")[1];
+  return (m && p) ? `${m[1]}/${p}` : "Puckdev/FreeKey-Hunter";
+}
+function endMs(it){
+  let v = (it.end_date||"").trim(); if(!v) return null;
+  if (!/[zZ]|[+-]\d\d:?\d\d$/.test(v)) v = v.replace(" ","T")+(v.length<=10?"T23:59:59":"")+"Z";
+  const t = Date.parse(v); return Number.isNaN(t)?null:t;
+}
+function fmtDate(ms){ return new Date(ms).toLocaleString("es",{dateStyle:"medium",timeStyle:"short"}); }
+function isGone(it){ const e=endMs(it); return it.active===false || (e!=null && e<Date.now()); }
+function recommended(it){ return !isGone(it) && (it.score||0)>=MIN_SCORE && !IGNORED_KINDS.has(it.kind); }
+function status(it){ return (S.track[it.id]&&S.track[it.id].s)||"new"; }
+function sortItems(a){
+  const by = S.sort;
+  return [...a].sort((x,y)=>{
+    if (by==="score") return (y.score||0)-(x.score||0);
+    const ex=endMs(x), ey=endMs(y);
+    if (ex!=null && ey!=null) return ex-ey;
+    if (ex!=null) return -1; if (ey!=null) return 1;
+    return (y.score||0)-(x.score||0);
+  });
+}
+function untilText(ms,short){
+  const m=Math.round((ms-Date.now())/60000);
+  if (m<60) return `${Math.max(m,1)} min`;
+  if (m<48*60) return `${Math.round(m/60)} h`;
+  return short ? `${Math.round(m/1440)} d` : `${Math.round(m/1440)} días`;
+}
+
+/* ---------- carga de datos ---------- */
+async function load(manual){
+  const url = `https://raw.githubusercontent.com/${repo()}/main/data/opportunities.json`;
+  try{
+    const r = await fetch(url,{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    setData(await r.json(), false, "GitHub");
+    cacheData();
+  }catch(e){
+    const c = lsGet(LS.cache,null);
+    if (c){ setData(c,true,"copia guardada"); }
+    else { S.data=null; S.items=[]; S.offline=true; }
+    if (manual) toast();
+  }
+  render();
+}
+function toast(){ /* el aviso de conexión ya aparece en el banner */ }
+function setData(d, offline, from){
+  S.data=d; S.items=Array.isArray(d.items)?d.items:[]; S.offline=offline; S.from=from;
+}
+function cacheData(){
+  const slim = {...S.data, items:S.items.slice(0,400).map(i=>({...i, description:(i.description||"").slice(0,300), instructions:(i.instructions||"").slice(0,300)}))};
+  lsSet(LS.cache, slim);
+}
+function loadFile(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  f.text().then(t=>{ try{ const d=JSON.parse(t); if(!d||!Array.isArray(d.items)) throw 0; setData(d,false,"archivo"); cacheData(); render(); }
+    catch{ alert("Ese archivo no es un opportunities.json válido."); } });
+}
+
+/* ---------- componentes ---------- */
+function row(it){
+  const end=endMs(it); let big,small,cls;
+  if (end==null){ big="Sin fecha"; small="de caducidad"; cls="none"; }
+  else if (end<Date.now()){ big="Caducó"; small=fmtDate(end); cls="gone"; }
+  else { big=untilText(end,true); small="para reclamar"; cls=(end-Date.now())<24*3600e3?"soon":"later"; }
+  const link = safeUrl(it.url);
+  const st = status(it);
+  const sel = h("select",{class:"select","aria-label":`Seguimiento de ${it.title}`,onchange:e=>setTrack(it,e.target.value)},
+    Object.entries(TRACK).map(([k,v])=>h("option",{value:k,selected:k===st},v)));
+  const today = new Date().toISOString().slice(0,10);
+  const how = [it.instructions, it.description].filter(Boolean).join(" ").slice(0,420);
+  return h("article",{class:"row"},
+    h("div",{class:`clock ${cls}`},h("b",{text:big}),h("span",{text:small})),
+    h("div",{class:"body"},
+      h("h3",{text:it.title}),
+      h("p",{class:"meta"},
+        h("span",{class:"tag kind",text:KIND[it.kind]||"Oferta"}),
+        h("span",{class:"tag",text:(it.platforms||"Plataforma sin indicar").slice(0,40)}),
+        it.worth && h("span",{class:"tag",text:`Valor habitual ${it.worth}`}),
+        it.first_seen===today && h("span",{class:"tag new",text:"Detectada hoy"})),
+      h("p",{class:"small",text:REGION[it.region_status]||REGION.unknown})),
+    h("div",{class:"actions"},
+      link ? h("a",{class:"btn",href:link,target:"_blank",rel:"noopener noreferrer"},"Abrir promoción") : h("span",{class:"btn disabled"},"Sin enlace"),
+      sel),
+    how && h("details",{},h("summary",{},"Cómo conseguirlo"),h("p",{text:how}))
+  );
+}
+function empty(title, text, extra){
+  return h("div",{class:"empty"},h("h3",{text:title}),h("p",{class:"small",text}),extra);
+}
+function setTrack(it,val){
+  if (val==="new") delete S.track[it.id]; else S.track[it.id]={s:val,t:new Date().toISOString().slice(0,10),title:it.title,url:it.url};
+  lsSet(LS.track,S.track); render(true);
+}
+
+/* ---------- vistas ---------- */
+function viewReady(){
+  const list = sortItems(S.items.filter(i=>recommended(i) && ["new","plan"].includes(status(i))));
+  if (!S.items.length) return noData();
+  if (!list.length) return empty("Nada pendiente por ahora","Cuando el radar encuentre algo que merezca la pena, aparecerá aquí.",
+    h("button",{class:"btn ghost",onclick:()=>load(true)},"Buscar datos nuevos"));
+  return h("div",{},
+    h("div",{class:"filters"},sortSelect()),
+    h("div",{class:"list"},list.map(row)));
+}
+function sortSelect(){
+  return h("select",{class:"select","aria-label":"Ordenar",onchange:e=>{S.sort=e.target.value;render(true)}},
+    h("option",{value:"urgent",selected:S.sort==="urgent"},"Los que caducan antes"),
+    h("option",{value:"score",selected:S.sort==="score"},"Mejor puntuados"));
+}
+function viewAll(){
+  if (!S.items.length) return noData();
+  const kinds=[...new Set(S.items.map(i=>i.kind).filter(Boolean))];
+  const plats=[...new Set(S.items.map(i=>i.platform_family).filter(Boolean))].sort();
+  let list=S.items.filter(i=>S.expired||!isGone(i));
+  if (S.q) list=list.filter(i=>(i.title||"").toLowerCase().includes(S.q.toLowerCase()));
+  if (S.kind) list=list.filter(i=>i.kind===S.kind);
+  if (S.plat) list=list.filter(i=>i.platform_family===S.plat);
+  list=sortItems(list);
+  const q=h("input",{type:"search",placeholder:"Buscar por nombre","aria-label":"Buscar por nombre",value:S.q});
+  q.addEventListener("input",e=>{S.q=e.target.value; clearTimeout(q._t); q._t=setTimeout(()=>{render(true); const n=document.querySelector("input[type=search]"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);}},250);});
+  return h("div",{},
+    h("div",{class:"filters"},q,
+      h("select",{class:"select","aria-label":"Tipo",onchange:e=>{S.kind=e.target.value;render(true)}},
+        h("option",{value:""},"Todos los tipos"),kinds.map(k=>h("option",{value:k,selected:k===S.kind},KIND[k]||k))),
+      h("select",{class:"select","aria-label":"Plataforma",onchange:e=>{S.plat=e.target.value;render(true)}},
+        h("option",{value:""},"Todas las plataformas"),plats.map(p=>h("option",{value:p,selected:p===S.plat},p))),
+      sortSelect(),
+      h("label",{class:"chk"},h("input",{type:"checkbox",checked:S.expired,onchange:e=>{S.expired=e.target.checked;render(true)}}),"Incluir caducadas")),
+    list.length ? h("div",{class:"list"},list.map(row)) : empty("Sin resultados","Prueba con otro filtro."));
+}
+function viewMine(){
+  const rec=Object.entries(S.track);
+  const byId=Object.fromEntries(S.items.map(i=>[i.id,i]));
+  const groups=[["plan","Voy a reclamar"],["done","Reclamadas"],["skip","Descartadas"]];
+  if (!rec.length) return empty("Todavía no sigues nada","Marca una promoción como «Voy a reclamar» y la verás aquí. Este seguimiento se guarda solo en este navegador.");
+  return h("div",{},groups.map(([k,label])=>{
+    const ids=rec.filter(([,v])=>v.s===k); if(!ids.length) return null;
+    return h("div",{},h("h2",{class:"group",text:`${label} (${ids.length})`}),
+      h("div",{class:"list"},ids.map(([id,v])=>byId[id]?row(byId[id]):minimalRow(id,v))));
+  }));
+}
+function minimalRow(id,v){
+  const link=safeUrl(v.url);
+  const sel=h("select",{class:"select","aria-label":`Seguimiento de ${v.title}`,onchange:e=>setTrack({id,title:v.title,url:v.url},e.target.value)},
+    Object.entries(TRACK).map(([k,t])=>h("option",{value:k,selected:k===v.s},t)));
+  return h("article",{class:"row"},h("div",{class:"clock gone"},h("b",{text:"Fuera"}),h("span",{text:"de la lista"})),
+    h("div",{class:"body"},h("h3",{text:v.title}),h("p",{class:"small",text:`Marcada el ${v.t}. Ya no aparece en las fuentes.`})),
+    h("div",{class:"actions"},link&&h("a",{class:"btn ghost",href:link,target:"_blank",rel:"noopener noreferrer"},"Abrir"),sel));
+}
+function viewControl(){
+  const paused=S.data&&S.data.state&&S.data.state.paused;
+  const last=S.data&&S.data.last_run, check=S.data&&S.data.state&&S.data.state.last_check;
+  const r=repo(), base=`https://github.com/${r}`;
+  const ri=h("input",{type:"text",value:r,"aria-label":"Repositorio",class:"select",style:"width:100%;max-width:20rem"});
+  return h("div",{},
+    h("div",{class:"panel"},h("h3",{text:paused?"El radar está en pausa":"El radar está activo"}),
+      h("p",{text:paused?"No busca ni avisa hasta que lo reanudes. Una búsqueda manual sigue funcionando."
+        :"Busca promociones cada hora y te avisa por Telegram si lo has configurado."}),
+      h("p",{class:"small",text:`Última búsqueda: ${last||"sin datos"}${check?`. Última comprobación: ${check}`:""}.`})),
+    h("div",{class:"panel"},h("h3",{text:"Pausar o reanudar desde Telegram"}),
+      h("p",{},"Escribe ",h("code",{text:"/pausa"})," o ",h("code",{text:"/reanudar"})," a tu bot. También ",h("code",{text:"/estado"})," para saber cómo va."),
+      h("p",{class:"small",text:"El radar lee tus mensajes en cada revisión, así que el cambio puede tardar hasta una hora. Solo obedece a tu chat."})),
+    h("div",{class:"panel"},h("h3",{text:"Pausar o reanudar desde GitHub, al momento"}),
+      h("p",{text:"Entra en el radar, pulsa los tres puntos y elige «Disable workflow» para pausar o «Enable workflow» para reanudar."}),
+      h("p",{},h("a",{class:"btn ghost",href:`${base}/actions/workflows/radar.yml`,target:"_blank",rel:"noopener noreferrer"},"Abrir el radar en GitHub"))),
+    h("div",{class:"panel"},h("h3",{text:"Buscar ahora mismo"}),
+      h("p",{text:"En la misma página pulsa «Run workflow». Funciona aunque el radar esté en pausa."}),
+      h("p",{class:"small",text:"Si lo dejas apagado mucho tiempo, GitHub puede desactivar las tareas programadas de un repositorio sin actividad. En pausa por Telegram, el radar anota la fecha cada día para evitarlo."})),
+    h("div",{class:"panel"},h("h3",{text:"Repositorio de datos"}),
+      h("p",{class:"small",text:"Usuario y nombre del repositorio donde vive el radar."}),ri,
+      h("p",{},h("button",{class:"btn ghost",onclick:()=>{const v=ri.value.trim(); if(/^[\w.-]+\/[\w.-]+$/.test(v)){lsSet(LS.repo,v); load(true);} else alert("Usa el formato usuario/repositorio");}},"Guardar y recargar"))));
+}
+function viewHelp(){
+  const r=repo();
+  return h("div",{},
+    h("div",{class:"panel"},h("h3",{text:"Conectar Telegram, una sola vez"}),
+      h("ol",{class:"steps"},
+        h("li",{},"En Telegram busca ",h("b",{text:"@BotFather"})," y escríbele ",h("code",{text:"/newbot"}),". Elige un nombre y te dará un token. Guárdalo: es como una contraseña."),
+        h("li",{text:"Abre tu bot nuevo y envíale cualquier mensaje, por ejemplo «hola»."}),
+        h("li",{},"Para conocer tu chat ID, abre en el navegador ",h("code",{text:"https://api.telegram.org/bot<TU_TOKEN>/getUpdates"})," y busca el número que sigue a ",h("code",{text:'"chat":{"id":'}),". No compartas esa dirección con nadie."),
+        h("li",{},"En GitHub abre ",h("a",{href:`https://github.com/${r}/settings/secrets/actions`,target:"_blank",rel:"noopener noreferrer"},"Secrets de Actions")," y crea dos secretos: ",h("code",{text:"TELEGRAM_BOT_TOKEN"})," y ",h("code",{text:"TELEGRAM_CHAT_ID"}),"."),
+        h("li",{text:"Vuelve a la pestaña Control y pulsa «Run workflow». Deberías recibir un mensaje."}))),
+    h("div",{class:"panel"},h("h3",{text:"Qué significa cada etiqueta"}),
+      h("dl",{},Object.entries({free_to_keep:"Se reclama en la tienda y se queda en tu biblioteca para siempre.",key:"Te dan una clave que activas tú en la tienda.",
+        giveaway_entry:"Hay que participar en un sorteo: no está garantizado.",beta_access:"Pruebas o acceso anticipado, puede que sin el juego final.",
+        dlc:"Contenido extra. Solo sirve si tienes el juego base.",free_to_play:"Gratis para jugar, pero no es para quedártelo.",demo:"Versión de prueba."}).map(([k,v])=>[h("dt",{text:KIND[k]}),h("dd",{text:v})]))),
+    h("div",{class:"panel"},h("h3",{text:"Funcionar sin conexión"}),
+      h("p",{text:"Cada vez que cargas el panel con Internet, guarda una copia de los datos en este dispositivo. Sin conexión verás esa copia, con la fecha en que se guardó."}),
+      h("p",{class:"small",text:"Tu seguimiento (reclamadas, descartadas) también se guarda solo en este navegador."}),
+      h("p",{},h("label",{class:"small"},"¿No carga? Abre el archivo a mano: ",h("input",{type:"file",accept:".json,application/json",onchange:loadFile})))),
+    h("div",{class:"panel"},h("h3",{text:"Reglas de seguridad"}),
+      h("p",{text:"El radar nunca te pide contraseñas, cookies ni códigos de Steam. No inicia sesión, no reclama y no activa claves: eso lo haces tú. No uses VPN ni proxies para saltarte restricciones de región."})));
+}
+function noData(){
+  return empty("No hay datos todavía",S.offline?"No se pudo conectar y no hay copia guardada. Conéctate una vez o abre el archivo a mano.":"Cargando…",
+    h("label",{class:"small"},"Abrir opportunities.json: ",h("input",{type:"file",accept:".json,application/json",onchange:loadFile})));
+}
+
+/* ---------- estructura ---------- */
+function render(keepScroll){
+  const y=window.scrollY;
+  const ready=S.items.filter(i=>recommended(i)&&["new","plan"].includes(status(i)));
+  const mine=Object.keys(S.track).length;
+  const paused=S.data&&S.data.state&&S.data.state.paused;
+  const st=document.getElementById("status");
+  st.className="pill "+(!S.data?"none":paused?"paused":""); st.textContent=!S.data?"Sin datos":paused?"En pausa":"Radar activo";
+  const hero=document.getElementById("hero"); hero.replaceChildren();
+  if (!S.data) hero.append(h("h2",{text:"Tus juegos gratis, en un solo sitio"}),h("p",{text:"Aquí verás qué promociones puedes reclamar y cuánto tiempo queda."}));
+  else if (ready.length){
+    const soon=sortItems(ready).find(i=>endMs(i)!=null&&endMs(i)>Date.now());
+    hero.append(h("h2",{text:ready.length===1?"Hay 1 oferta para reclamar":`Hay ${ready.length} ofertas para reclamar`}),
+      h("p",{text:soon?`La próxima en caducar es «${soon.title}», dentro de ${untilText(endMs(soon))}.`:"Ninguna tiene fecha de caducidad cercana."}));
+  } else hero.append(h("h2",{text:"Nada urgente ahora mismo"}),h("p",{text:"El radar sigue buscando. Cuando aparezca algo bueno, lo verás aquí."}));
+  const b=document.getElementById("banners"); b.replaceChildren();
+  if (S.data && S.offline) b.append(h("div",{class:"banner"},`Sin conexión: se muestran los datos guardados (${S.data.last_run||"fecha desconocida"}). Pueden estar desactualizados.`));
+  if (S.data && !S.offline && !paused && S.data.last_run){
+    const days=Math.floor((Date.now()-Date.parse(S.data.last_run+"T00:00:00Z"))/864e5);
+    if (days>=2) b.append(h("div",{class:"banner"},`El radar no ha buscado desde hace ${days} días. Revisa la pestaña Control.`));
+  }
+  if (paused) b.append(h("div",{class:"banner info"},"El radar está en pausa: no busca ni avisa hasta que lo reanudes."));
+  const tabs=[["ready",`Para reclamar`,ready.length],["all","Todas",null],["mine","Mi seguimiento",mine],["control","Control",null],["help","Ayuda",null]];
+  const nav=document.getElementById("tabs"); nav.replaceChildren(...tabs.map(([k,l,n])=>
+    h("button",{role:"tab","aria-selected":String(S.tab===k),onclick:()=>{S.tab=k;render();window.scrollTo(0,0)}},l,n!=null&&h("span",{class:"count",text:String(n)}))));
+  const v=document.getElementById("view"); v.replaceChildren({ready:viewReady,all:viewAll,mine:viewMine,control:viewControl,help:viewHelp}[S.tab]());
+  if (keepScroll) window.scrollTo(0,y);
+}
+
+S.track=lsGet(LS.track,{});
+render();
+load(false);
+window.addEventListener("online",()=>load(false));
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

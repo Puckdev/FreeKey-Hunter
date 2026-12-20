@@ -8,7 +8,7 @@ from sources.gamerpower import fetch_gamerpower
 from sources.rss import fetch_rss
 from sources.epic import fetch_epic
 from hunter import normalize_giveaway, score_opportunity, merge_opportunities, today
-from notifications.telegram import send_telegram
+from notifications.telegram import send_telegram, get_commands
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -44,6 +44,40 @@ def main():
     previous = load_json(DB, {"items": [], "last_run": None})
     old_items = previous.get("items", [])
     old_ids = {x.get("id") for x in old_items}
+    state = {"paused": False, "telegram_offset": 0, **(previous.get("state") or {})}
+    manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"   # "Run workflow" ignora la pausa
+
+    def write_db(items, last_run):
+        # Fecha sin hora: la base solo cambia (y hace commit) cuando hay novedades reales.
+        save_json(DB, {"last_run": last_run, "attribution": ATTRIBUTION, "state": state, "items": items[:1000]})
+
+    # 1) Comandos de Telegram desde tu chat: /pausa, /reanudar, /estado, /ayuda
+    replies = []
+    cmds, state["telegram_offset"] = get_commands(int(state.get("telegram_offset", 0)))
+    for cmd in cmds:
+        if cmd == "/pausa":
+            state["paused"] = True
+            replies.append("⏸️ Radar en pausa. No buscaré ni avisaré hasta que escribas /reanudar.")
+        elif cmd == "/reanudar":
+            state["paused"] = False
+            replies.append("▶️ Radar reanudado. Busco cada hora.")
+        elif cmd == "/estado":
+            active = len([x for x in old_items if x.get("active")])
+            replies.append(f"Estado: {'⏸️ EN PAUSA' if state['paused'] else '▶️ ACTIVO'}\n"
+                           f"Oportunidades activas guardadas: {active}\n"
+                           f"Última búsqueda: {previous.get('last_run') or 'ninguna'}")
+        elif cmd in ("/ayuda", "/start", "/help"):
+            replies.append("Comandos: /pausa, /reanudar, /estado. Los cambios se aplican en la siguiente revisión (máx. 1 hora).")
+    for text in replies:
+        send_telegram(text)
+
+    # 2) Pausa: no se busca ni se avisa, pero se anota la fecha para que GitHub no desactive el programa
+    if state["paused"] and not manual:
+        logging.info("Radar en pausa: no se busca. (Usa /reanudar en Telegram o 'Run workflow' para buscar ahora.)")
+        state["last_check"] = today()
+        write_db(old_items, previous.get("last_run"))
+        return
+    state.pop("last_check", None) if not state["paused"] else None
 
     raw = []
     complete = set()   # fuentes que devolvieron su lista completa en esta ejecución
@@ -78,7 +112,8 @@ def main():
             logging.warning("RSS %s no disponible: %s", host, type(exc).__name__)
 
     if not raw:
-        logging.warning("Ninguna fuente devolvió datos; no se modifica la base.")
+        logging.warning("Ninguna fuente devolvió datos; no se modifican las oportunidades.")
+        write_db(old_items, previous.get("last_run"))
         return
 
     normalized = []
@@ -96,11 +131,7 @@ def main():
         item["score"] = score_opportunity(item)
     merged.sort(key=lambda x: (x.get("active", False), x.get("score", 0), x.get("last_seen", "")), reverse=True)
 
-    def snapshot():
-        # Fecha sin hora: la base solo cambia (y hace commit) cuando hay novedades reales.
-        return {"last_run": today(), "attribution": ATTRIBUTION, "items": merged[:1000]}
-
-    save_json(DB, snapshot())
+    write_db(merged, today())
 
     pending = [x for x in merged if x.get("active") and not x.get("notified")
                and x.get("score", 0) >= min_score and x.get("kind") not in ignore_kinds]
@@ -124,7 +155,7 @@ def main():
             item["notified"] = True
         sent_any = True
     if sent_any:
-        save_json(DB, snapshot())
+        write_db(merged, today())
 
 KIND_LABEL = {"free_to_keep": "Gratis para quedártelo", "key": "Clave gratuita",
               "giveaway_entry": "Sorteo (hay que participar)", "beta_access": "Beta / acceso anticipado",
